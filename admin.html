@@ -1164,7 +1164,7 @@ function renderRekap() {
                 const hadir = !!times;
                 if (hadir) {
                     hadirCount++;
-                    const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+15); })();
+                    const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                     if (times.izin === 'TERLAMBAT' || isLateCount) terlambatCount++;
                     if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR') izinCount++;
                 }
@@ -1177,7 +1177,7 @@ function renderRekap() {
                     } else {
                         let infoD = times.izin === 'TERLAMBAT' ? ' <span style="color:#d97706;font-size:0.55rem;">(Izin)</span>' : '';
                         let infoP = times.izin === 'PULANG_AWAL' ? ' <span style="color:#d97706;font-size:0.55rem;">(Izin)</span>' : '';
-                        const isLate = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+15); })();
+                        const isLate = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                         cells += `<td class="${isToday ? 'td-today' : ''}" style="line-height: 1.2; padding: 0.35rem 0.2rem;" title="Datang: ${times.datang}, Pulang: ${times.pulang}${times.izin ? " (Izin " + times.izin + ")" : ""}">
                             <div style="font-weight: 700; color: ${isLate ? 'var(--danger)' : 'var(--success)'}; font-size: 0.68rem;">D: ${times.datang}${infoD}</div>
                             <div style="font-weight: 600; color: #475569; font-size: 0.68rem; border-top: 1px dashed var(--border); margin-top: 2px;">P: ${times.pulang}${infoP}</div>
@@ -1406,7 +1406,7 @@ function exportRekapPDF() {
 
             if (hadir) {
                 hadirCount++;
-                const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+15); })();
+                const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                 if (times.izin === 'TERLAMBAT' || isLateCount) terlambatCount++;
                 if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR') izinCount++;
 
@@ -1415,7 +1415,7 @@ function exportRekapPDF() {
                 } else if (times.izin === 'TIDAK_MASUK') {
                     cells += `<td class="c-izin">IZN</td>`;
                 } else {
-                    const isLate = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+15); })();
+                    const isLate = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                     cells += `<td><span class="time-label">D:</span><span class="${isLate ? 'time-val-late' : 'time-val-ok'}">${times.datang}</span><span class="time-label">P:</span><span class="time-val-p">${times.pulang}</span></td>`;
                 }
             } else {
@@ -1653,7 +1653,7 @@ tbody td.col-pct   { font-weight: 800; }
       <div class="meta-item"><span class="meta-label">Periode</span><span class="meta-value">${periodeLabel}</span></div>
       <div class="meta-item"><span class="meta-label">Kelompok</span><span class="meta-value">${rekapPeran || 'Semua'}</span></div>
       <div class="meta-item"><span class="meta-label">Hari Kerja</span><span class="meta-value">${workDates.length} hari</span></div>
-      <div class="meta-item"><span class="meta-label">Batas Terlambat</span><span class="meta-value">&gt; 07:15 WIB</span></div>
+      <div class="meta-item"><span class="meta-label">Batas Terlambat</span><span class="meta-value">&gt; 07:45 WIB</span></div>
     </div>
     <div class="stats-strip">
       <div class="stat-box"><div class="val">${students.length}</div><div class="lbl">Total</div></div>
@@ -1677,7 +1677,7 @@ tbody td.col-pct   { font-weight: 800; }
   </table>
 
   <div class="legend">
-    <span><b style="color:#16a34a">D: 07:xx</b> Tepat waktu</span><span><b style="color:#dc2626">D: 07:xx</b> Terlambat (&gt;07:15)</span><span><b style="color:#2563eb">IZN</b> Izin tidak masuk</span><span><b style="color:#2563eb">DL</b> Dinas Luar</span><span><b style="color:#cbd5e1">—</b> Tidak hadir</span><span><b>P:</b> Jam pulang</span>
+    <span><b style="color:#16a34a">D: 07:xx</b> Tepat waktu</span><span><b style="color:#dc2626">D: 07:xx</b> Terlambat (&gt;07:45)</span><span><b style="color:#2563eb">IZN</b> Izin tidak masuk</span><span><b style="color:#2563eb">DL</b> Dinas Luar</span><span><b style="color:#cbd5e1">—</b> Tidak hadir</span><span><b>P:</b> Jam pulang</span>
   </div>
 
   <div class="footer">

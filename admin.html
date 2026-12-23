@@ -224,6 +224,8 @@
         .bukti-preview-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 0.65rem; min-height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0.75rem; position: relative; }
         .bukti-preview-img { max-width: 100%; max-height: 55vh; object-fit: contain; border-radius: 0.4rem; display: block; }
         .bukti-preview-img.hidden { display: none; }
+        .bukti-preview-frame { width: 100%; height: 60vh; min-height: 420px; border: 0; border-radius: 0.4rem; background: #fff; display: block; }
+        .bukti-preview-frame.hidden { display: none; }
         .bukti-fallback { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
         .bukti-fallback.hidden { display: none; }
         @media (max-width: 768px) {
@@ -609,12 +611,14 @@
         <div class="bukti-preview-wrap">
             <div id="buktiLoading" style="font-size:0.8rem;color:var(--text-muted)"><span class="spinner"></span>Memuat gambar...</div>
             <img id="buktiPreviewImg" class="bukti-preview-img hidden" alt="Bukti lampiran izin" referrerpolicy="no-referrer" onload="handleBuktiImgLoad()" onerror="handleBuktiImgError()">
+            <iframe id="buktiPreviewFrame" class="bukti-preview-frame hidden" title="Preview dokumen lampiran" referrerpolicy="no-referrer" allow="autoplay"></iframe>
             <div id="buktiFallback" class="bukti-fallback hidden">
                 <div style="font-size:1.75rem;margin-bottom:0.4rem">📎</div>
-                <div>Gambar tidak dapat ditampilkan langsung di halaman ini.<br>Pastikan izin file Google Drive disetel <strong>Anyone with the link</strong>, atau buka langsung lewat tombol di bawah.</div>
+                <div>Lampiran tidak dapat ditampilkan langsung di halaman ini.<br>Pastikan izin file Google Drive disetel <strong>Anyone with the link</strong>, atau buka langsung lewat tombol di bawah.</div>
             </div>
         </div>
-        <div class="modal-actions" style="margin-top:1.1rem">
+        <div class="modal-actions" style="margin-top:1.1rem;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline" id="buktiDocToggleBtn" onclick="toggleBuktiDocMode()" style="display:none">📄 Pratinjau Dokumen</button>
             <a id="buktiDriveLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none">🔗 Buka di Google Drive</a>
             <button type="button" class="btn btn-outline" onclick="closeBuktiModal()">Tutup</button>
         </div>
@@ -2216,6 +2220,74 @@ function exportIzinXLSX() {
     showToast('File XLSX daftar izin berhasil diunduh', 'success');
 }
 
+let currentBuktiState = { imgUrl: '', fallbackUrl: '', embedUrl: '', mode: 'img' };
+
+function showBuktiImageMode() {
+    const img = document.getElementById('buktiPreviewImg');
+    const frame = document.getElementById('buktiPreviewFrame');
+    const loading = document.getElementById('buktiLoading');
+    const fallback = document.getElementById('buktiFallback');
+    const toggleBtn = document.getElementById('buktiDocToggleBtn');
+
+    currentBuktiState.mode = 'img';
+    frame.removeAttribute('src');
+    frame.classList.add('hidden');
+    fallback.classList.add('hidden');
+    img.classList.add('hidden');
+
+    if (currentBuktiState.embedUrl) {
+        toggleBtn.style.display = 'inline-flex';
+        toggleBtn.textContent = '📄 Pratinjau Dokumen';
+    } else {
+        toggleBtn.style.display = 'none';
+    }
+
+    img.dataset.fallbackTried = '0';
+    img.dataset.fallbackUrl = currentBuktiState.fallbackUrl;
+
+    if (currentBuktiState.imgUrl) {
+        loading.style.display = 'block';
+        img.src = currentBuktiState.imgUrl;
+    } else if (currentBuktiState.embedUrl) {
+        showBuktiDocMode();
+    } else {
+        loading.style.display = 'none';
+        fallback.classList.remove('hidden');
+    }
+}
+
+function showBuktiDocMode() {
+    const img = document.getElementById('buktiPreviewImg');
+    const frame = document.getElementById('buktiPreviewFrame');
+    const loading = document.getElementById('buktiLoading');
+    const fallback = document.getElementById('buktiFallback');
+    const toggleBtn = document.getElementById('buktiDocToggleBtn');
+
+    if (!currentBuktiState.embedUrl) {
+        loading.style.display = 'none';
+        img.classList.add('hidden');
+        frame.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        return;
+    }
+
+    currentBuktiState.mode = 'doc';
+    img.removeAttribute('src');
+    img.classList.add('hidden');
+    fallback.classList.add('hidden');
+    loading.style.display = 'none';
+    frame.src = currentBuktiState.embedUrl;
+    frame.classList.remove('hidden');
+
+    toggleBtn.style.display = currentBuktiState.imgUrl ? 'inline-flex' : 'none';
+    toggleBtn.textContent = '🖼️ Tampilkan Gambar';
+}
+
+function toggleBuktiDocMode() {
+    if (currentBuktiState.mode === 'doc') showBuktiImageMode();
+    else showBuktiDocMode();
+}
+
 function openBuktiModal(indexInFiltered) {
     const item = filteredDataIzin[indexInFiltered];
     if (!item) return;
@@ -2226,13 +2298,18 @@ function openBuktiModal(indexInFiltered) {
     document.getElementById('buktiMetaTanggal').textContent = item.tanggalIzin || '—';
     document.getElementById('buktiMetaAlasan').textContent = item.alasan || '—';
 
-    const img = document.getElementById('buktiPreviewImg');
-    const loading = document.getElementById('buktiLoading');
-    const fallback = document.getElementById('buktiFallback');
     const driveLink = document.getElementById('buktiDriveLink');
-
     const imgUrl = sanitizeHttpUrl(item.buktiUrl || item.buktiViewUrl);
     const viewUrl = sanitizeHttpUrl(item.buktiViewUrl || item.buktiUrl);
+    const driveId = item.driveId || extractDriveIdFromUrl(viewUrl) || extractDriveIdFromUrl(imgUrl);
+    const embedUrl = driveId ? `https://drive.google.com/file/d/${driveId}/preview` : '';
+
+    currentBuktiState = {
+        imgUrl,
+        fallbackUrl: sanitizeHttpUrl(item.buktiFallbackUrl || ''),
+        embedUrl,
+        mode: 'img'
+    };
 
     if (viewUrl) {
         driveLink.href = viewUrl;
@@ -2242,34 +2319,27 @@ function openBuktiModal(indexInFiltered) {
         driveLink.style.display = 'none';
     }
 
-    img.classList.add('hidden');
-    fallback.classList.add('hidden');
-
-    img.dataset.fallbackTried = '0';
-    img.dataset.fallbackUrl = sanitizeHttpUrl(item.buktiFallbackUrl || '');
-
-    if (imgUrl) {
-        loading.style.display = 'block';
-        img.src = imgUrl;
-    } else {
-        loading.style.display = 'none';
-        fallback.classList.remove('hidden');
-    }
-
+    showBuktiImageMode();
     document.getElementById('buktiModal').classList.add('open');
 }
 
 function handleBuktiImgLoad() {
+    if (currentBuktiState.mode !== 'img') return;
     document.getElementById('buktiLoading').style.display = 'none';
     document.getElementById('buktiFallback').classList.add('hidden');
     document.getElementById('buktiPreviewImg').classList.remove('hidden');
 }
 
 function handleBuktiImgError() {
+    if (currentBuktiState.mode !== 'img') return;
     const img = document.getElementById('buktiPreviewImg');
     if (img.dataset.fallbackTried !== '1' && img.dataset.fallbackUrl) {
         img.dataset.fallbackTried = '1';
         img.src = img.dataset.fallbackUrl;
+        return;
+    }
+    if (currentBuktiState.embedUrl) {
+        showBuktiDocMode();
         return;
     }
     document.getElementById('buktiLoading').style.display = 'none';
@@ -2280,8 +2350,11 @@ function handleBuktiImgError() {
 function closeBuktiModal() {
     document.getElementById('buktiModal').classList.remove('open');
     const img = document.getElementById('buktiPreviewImg');
+    const frame = document.getElementById('buktiPreviewFrame');
     img.removeAttribute('src');
     img.classList.add('hidden');
+    frame.removeAttribute('src');
+    frame.classList.add('hidden');
     document.getElementById('buktiFallback').classList.add('hidden');
     document.getElementById('buktiLoading').style.display = 'none';
 }

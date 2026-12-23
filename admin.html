@@ -206,6 +206,29 @@
             .topbar { padding: 0.9rem 1rem; }
             .notice-banner { margin: 1rem 1rem 0; }
         }
+        /* ── DAFTAR IZIN / CUTI ── */
+        .badge-danger { background: var(--danger-bg); color: #991b1b; }
+        .izin-alasan { max-width: 220px; white-space: normal; word-break: break-word; line-height: 1.4; font-size: 0.76rem; color: var(--text); }
+        #page-daftar-izin thead th, #page-daftar-izin tbody td { padding: 0.65rem 0.75rem; }
+        .izin-thumb-btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0.55rem 0.25rem 0.25rem; border: 1.5px solid var(--border); border-radius: 0.5rem; background: #fff; cursor: pointer; font-size: 0.7rem; font-weight: 700; color: var(--accent); transition: all 0.15s; font-family: inherit; white-space: nowrap; }
+        .izin-thumb-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+        .izin-thumb { width: 32px; height: 32px; object-fit: cover; border-radius: 0.35rem; background: #f1f5f9; border: 1px solid var(--border); flex-shrink: 0; }
+        .izin-legacy-notice { margin-bottom: 1.25rem; padding: 0.75rem 1rem; border-radius: 0.65rem; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-size: 0.78rem; line-height: 1.45; display: flex; align-items: flex-start; gap: 0.5rem; }
+        .izin-legacy-notice.hidden { display: none; }
+        .modal-box.bukti-modal-box { max-width: 720px; width: 92%; max-height: 90vh; overflow-y: auto; padding: 1.5rem; }
+        .bukti-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+        .bukti-close-btn { border: none; background: #f1f5f9; color: var(--text-muted); width: 32px; height: 32px; border-radius: 0.5rem; font-size: 1.2rem; line-height: 1; cursor: pointer; transition: all 0.15s; }
+        .bukti-close-btn:hover { background: #e2e8f0; color: var(--text); }
+        .bukti-meta { background: #f8fafc; border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.85rem 1rem; margin-bottom: 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem 1rem; font-size: 0.78rem; }
+        .bukti-meta-label { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); display: block; margin-bottom: 0.15rem; }
+        .bukti-preview-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 0.65rem; min-height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0.75rem; position: relative; }
+        .bukti-preview-img { max-width: 100%; max-height: 55vh; object-fit: contain; border-radius: 0.4rem; display: block; }
+        .bukti-preview-img.hidden { display: none; }
+        .bukti-fallback { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; }
+        .bukti-fallback.hidden { display: none; }
+        @media (max-width: 768px) {
+            .izin-alasan { min-width: 180px; }
+        }
     </style>
 </head>
 <body>
@@ -223,6 +246,7 @@
         <div class="nav-item" onclick="showPage('presensi')" id="nav-presensi"><span class="nav-icon">📋</span><span>Log Presensi</span></div>
         <div class="nav-item" onclick="showPage('rekap')" id="nav-rekap"><span class="nav-icon">📅</span><span>Rekap Kehadiran</span></div>
         <div class="nav-item" onclick="showPage('database')" id="nav-database"><span class="nav-icon">👤</span><span>Data Pengguna</span></div>
+        <div class="nav-item" onclick="showPage('daftar-izin')" id="nav-daftar-izin"><span class="nav-icon">📄</span><span>Daftar Izin / Cuti</span></div>
         <div class="nav-item" onclick="showPage('input-izin')" id="nav-input-izin"><span class="nav-icon">📝</span><span>Input Izin / DL</span></div>
     </div>
     <div class="sidebar-footer">
@@ -408,6 +432,78 @@
             <div class="pagination" id="databasePagination"></div>
         </div>
     </div>
+    <!-- ═══ DAFTAR IZIN / CUTI -->
+    <div class="page" id="page-daftar-izin">
+        <div class="izin-legacy-notice hidden" id="izinLegacyNotice">
+            <span>⚠️</span>
+            <div><strong>Backend Google Apps Script belum diperbarui.</strong> Data lampiran foto dari formula <code>=IMAGE(...)</code> belum bisa terbaca sampai <code>Code.gs</code> di-deploy ulang sebagai versi baru.</div>
+        </div>
+        <div class="stats-grid" style="margin-bottom:1.25rem">
+            <div class="stat-card">
+                <div class="stat-icon blue">📄</div>
+                <div><div class="stat-value" id="izin-stat-total">–</div><div class="stat-label">Total Pengajuan</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon amber">🤒</div>
+                <div><div class="stat-value" id="izin-stat-tidak-masuk">–</div><div class="stat-label">Izin Tidak Masuk</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">🚗</div>
+                <div><div class="stat-value" id="izin-stat-dl">–</div><div class="stat-label">Dinas Luar</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">⏱️</div>
+                <div><div class="stat-value" id="izin-stat-lain">–</div><div class="stat-label">Terlambat / Pulang Awal</div></div>
+            </div>
+        </div>
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-title">📄 Daftar Izin / Cuti</div>
+                <div class="section-actions">
+                    <button class="btn btn-success btn-sm" onclick="exportIzinCSV()">⬇️ Export CSV</button>
+                    <button class="btn btn-primary btn-sm" onclick="exportIzinXLSX()">⬇️ Export XLSX</button>
+                    <button class="btn btn-outline btn-sm" onclick="loadDataIzin()">🔄 Refresh</button>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <input type="text" class="filter-input" id="filterIzinSearch" placeholder="🔍 Cari nama atau alasan..." oninput="applyIzinFilters()">
+                <select class="filter-input" id="filterIzinJenis" onchange="applyIzinFilters()">
+                    <option value="">Semua Jenis</option>
+                    <option value="TIDAK_MASUK">Izin Tidak Masuk</option>
+                    <option value="DINAS_LUAR">Dinas Luar</option>
+                    <option value="TERLAMBAT">Terlambat</option>
+                    <option value="PULANG_AWAL">Pulang Awal</option>
+                </select>
+                <select class="filter-input" id="filterIzinPeran" onchange="applyIzinFilters()">
+                    <option value="">Semua Peran</option>
+                    <option value="GURU">Guru</option>
+                    <option value="STAF TU">Staf TU</option>
+                    <option value="SISWA">Siswa</option>
+                </select>
+                <input type="month" class="filter-input" id="filterIzinBulan" onchange="applyIzinFilters()" title="Filter bulan izin">
+                <input type="date" class="filter-input" id="filterIzinTanggal" onchange="applyIzinFilters()" title="Filter tanggal izin">
+                <button class="btn btn-outline btn-sm" onclick="clearIzinFilters()">✕ Reset</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr>
+                        <th class="no-sort">Tgl Pengajuan</th>
+                        <th class="no-sort">Nama</th>
+                        <th class="no-sort">Peran</th>
+                        <th class="no-sort">Jenis Izin</th>
+                        <th class="no-sort">Tgl Izin</th>
+                        <th class="no-sort">Alasan / Keterangan</th>
+                        <th class="no-sort">Bukti Foto</th>
+                    </tr></thead>
+                    <tbody id="dataIzinBody"><tr class="loading-row"><td colspan="7"><span class="spinner"></span>Memuat daftar izin...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="pagination">
+                <div class="pagination-info" id="izinPaginationInfo">–</div>
+                <div class="pagination-btns" id="izinPaginationBtns"></div>
+            </div>
+        </div>
+    </div>
     <!-- ═══ INPUT IZIN / DINAS LUAR -->
     <div class="page" id="page-input-izin">
         <div class="section-card">
@@ -496,6 +592,35 @@
     </div>
 </div>
 
+<!-- ═══ MODAL PREVIEW BUKTI IZIN -->
+<div class="modal-overlay" id="buktiModal" onclick="closeModalOnOverlay(event)">
+    <div class="modal-box bukti-modal-box">
+        <div class="bukti-modal-header">
+            <div class="modal-title" style="margin-bottom:0">🖼️ Bukti Lampiran Izin</div>
+            <button type="button" class="bukti-close-btn" onclick="closeBuktiModal()" aria-label="Tutup">×</button>
+        </div>
+        <div class="bukti-meta">
+            <div><span class="bukti-meta-label">Nama</span><span id="buktiMetaNama" style="font-weight:700">–</span></div>
+            <div><span class="bukti-meta-label">Peran</span><span id="buktiMetaPeran">–</span></div>
+            <div><span class="bukti-meta-label">Jenis Izin</span><span id="buktiMetaJenis">–</span></div>
+            <div><span class="bukti-meta-label">Tanggal Izin</span><span id="buktiMetaTanggal">–</span></div>
+            <div style="grid-column:1 / -1"><span class="bukti-meta-label">Alasan / Keterangan</span><span id="buktiMetaAlasan">–</span></div>
+        </div>
+        <div class="bukti-preview-wrap">
+            <div id="buktiLoading" style="font-size:0.8rem;color:var(--text-muted)"><span class="spinner"></span>Memuat gambar...</div>
+            <img id="buktiPreviewImg" class="bukti-preview-img hidden" alt="Bukti lampiran izin" referrerpolicy="no-referrer" onload="handleBuktiImgLoad()" onerror="handleBuktiImgError()">
+            <div id="buktiFallback" class="bukti-fallback hidden">
+                <div style="font-size:1.75rem;margin-bottom:0.4rem">📎</div>
+                <div>Gambar tidak dapat ditampilkan langsung di halaman ini.<br>Pastikan izin file Google Drive disetel <strong>Anyone with the link</strong>, atau buka langsung lewat tombol di bawah.</div>
+            </div>
+        </div>
+        <div class="modal-actions" style="margin-top:1.1rem">
+            <a id="buktiDriveLink" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:none">🔗 Buka di Google Drive</a>
+            <button type="button" class="btn btn-outline" onclick="closeBuktiModal()">Tutup</button>
+        </div>
+    </div>
+</div>
+
 <div id="toastContainer"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -528,6 +653,13 @@ let dbSort           = { col: 1, asc: true };
 
 let deleteTarget     = null;
 
+// Data Izin / Cuti state
+const IZIN_ROWS_PER_PAGE = 20;
+let allDataIzin      = [];
+let filteredDataIzin = [];
+let izinPage         = 1;
+let izinLoadedOnce   = false;
+
 // Rekap state
 let rekapMode        = 'mingguan'; // 'mingguan' | 'bulanan'
 let rekapDate        = new Date(); // tanggal referensi (current week/month)
@@ -536,7 +668,7 @@ let attendanceMap    = new Map();  // "YYYY-MM-DD" → Set<rfid>
 // ═══════════════════════════════════════════════════════
 // NAVIGATION
 // ═══════════════════════════════════════════════════════
-const pageTitles = { dashboard:'Dashboard', presensi:'Log Presensi', rekap:'Rekap Kehadiran', database:'Data Pengguna', 'input-izin':'Input Izin / Dinas Luar' };
+const pageTitles = { dashboard:'Dashboard', presensi:'Log Presensi', rekap:'Rekap Kehadiran', database:'Data Pengguna', 'daftar-izin':'Daftar Izin / Cuti', 'input-izin':'Input Izin / Dinas Luar' };
 
 function showPage(name) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -545,6 +677,10 @@ function showPage(name) {
     document.getElementById('nav-' + name).classList.add('active');
     document.getElementById('topbarTitle').textContent = pageTitles[name];
     if (name === 'rekap') renderRekap();
+    if (name === 'daftar-izin') {
+        if (!izinLoadedOnce) loadDataIzin();
+        else renderDataIzin();
+    }
     if (name === 'input-izin') {
         populateAdminIzinUsers();
         const dateField = document.getElementById('adminIzinTanggal');
@@ -764,7 +900,7 @@ async function submitAdminIzin(event) {
         document.getElementById('adminIzinForm').reset();
         document.getElementById('adminIzinTanggal').value = todayISODate();
         updateAdminIzinSelectedCount();
-        setTimeout(loadPresensi, 1200);
+        setTimeout(() => { loadPresensi(); loadDataIzin(); }, 1200);
     } catch (e) {
         showToast('Gagal mengirim data. Periksa koneksi lalu coba lagi.', 'error');
     } finally {
@@ -800,7 +936,7 @@ async function loadDatabase() {
 
 async function refreshAll() {
     showToast('Menyinkronkan data...', 'info');
-    await Promise.all([loadPresensi(), loadDatabase()]);
+    await Promise.all([loadPresensi(), loadDatabase(), loadDataIzin()]);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1762,7 +1898,392 @@ async function konfirmasiHapus() {
 }
 
 function closeModalOnOverlay(e) {
-    if (e.target === e.currentTarget) { closeAddModal(); closeDeleteModal(); }
+    if (e.target === e.currentTarget) { closeAddModal(); closeDeleteModal(); closeBuktiModal(); }
+}
+
+// ═══════════════════════════════════════════════════════
+// DAFTAR IZIN / CUTI
+// ═══════════════════════════════════════════════════════
+function escapeHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizeHttpUrl(url) {
+    const clean = String(url || '').trim();
+    return /^https?:\/\//i.test(clean) ? clean : '';
+}
+
+function extractDriveIdFromUrl(url) {
+    const clean = String(url || '').trim();
+    if (!clean) return '';
+    const m1 = clean.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (m1 && m1[1]) return m1[1];
+    const m2 = clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m2 && m2[1]) return m2[1];
+    return '';
+}
+
+function getIzinJenisCategory(jenis) {
+    const lower = String(jenis || '').toLowerCase();
+    if (lower.includes('dinas luar')) return 'DINAS_LUAR';
+    if (lower.includes('terlambat')) return 'TERLAMBAT';
+    if (lower.includes('pulang') || lower.includes('awal')) return 'PULANG_AWAL';
+    return 'TIDAK_MASUK';
+}
+
+function getIzinBadgeClass(cat) {
+    if (cat === 'DINAS_LUAR') return 'badge-purple';
+    if (cat === 'TERLAMBAT') return 'badge-warning';
+    if (cat === 'PULANG_AWAL') return 'badge-info';
+    return 'badge-danger';
+}
+
+function formatIzinDisplayDate(str) {
+    const raw = String(str || '').trim().replace(/^'+/, '');
+    if (!raw) return '—';
+    if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+        const d = parseIDDate(raw);
+        if (d) {
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        }
+    }
+    return raw;
+}
+
+function formatIzinDateForFilter(str) {
+    if (!str) return '';
+    const d = parseIDDate(str);
+    if (d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+    const iso = String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    return '';
+}
+
+function normalizeIzinRow(item, idx) {
+    if (Array.isArray(item)) {
+        const rawBukti = sanitizeHttpUrl(item[6]);
+        const driveId = extractDriveIdFromUrl(rawBukti);
+        return {
+            orderIdx: idx,
+            timestamp: String(item[0] || '').trim().replace(/^'+/, ''),
+            nama: String(item[1] || '').trim(),
+            peran: String(item[2] || '').trim().toUpperCase(),
+            jenis: String(item[3] || '').trim(),
+            tanggalIzin: formatIzinDisplayDate(item[4]),
+            alasan: String(item[5] || '').trim(),
+            driveId,
+            buktiThumbUrl: driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w160` : rawBukti,
+            buktiUrl: driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w1200` : rawBukti,
+            buktiFallbackUrl: driveId ? `https://drive.google.com/thumbnail?sz=w1000&id=${driveId}` : '',
+            buktiViewUrl: driveId ? `https://drive.google.com/file/d/${driveId}/view` : rawBukti,
+            legacy: true
+        };
+    }
+    const rawBukti = sanitizeHttpUrl(item && item.buktiUrl);
+    const rawView = sanitizeHttpUrl(item && item.buktiViewUrl);
+    const driveId = extractDriveIdFromUrl(rawBukti) || extractDriveIdFromUrl(rawView);
+    const buktiThumbUrl = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w160` : rawBukti;
+    const buktiUrl = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=w1200` : rawBukti;
+    const buktiFallbackUrl = driveId ? `https://drive.google.com/thumbnail?sz=w1000&id=${driveId}` : '';
+    const buktiViewUrl = rawView || (driveId ? `https://drive.google.com/file/d/${driveId}/view` : rawBukti);
+    return {
+        orderIdx: idx,
+        timestamp: String((item && item.timestamp) || '').trim().replace(/^'+/, ''),
+        nama: String((item && item.nama) || '').trim(),
+        peran: String((item && item.peran) || '').trim().toUpperCase(),
+        jenis: String((item && item.jenis) || '').trim(),
+        tanggalIzin: formatIzinDisplayDate(item && item.tanggalIzin),
+        alasan: String((item && item.alasan) || '').trim(),
+        driveId,
+        buktiThumbUrl,
+        buktiUrl,
+        buktiFallbackUrl,
+        buktiViewUrl,
+        legacy: false
+    };
+}
+
+async function loadDataIzin() {
+    const tbody = document.getElementById('dataIzinBody');
+    if (tbody) {
+        tbody.innerHTML = '<tr class="loading-row"><td colspan="7"><span class="spinner"></span>Memuat daftar izin...</td></tr>';
+    }
+    try {
+        const res = await fetch(`${API_URL}?action=getDataIzin&_=${Date.now()}`);
+        const raw = await res.json();
+        const rows = Array.isArray(raw) ? raw : [];
+        const hasLegacy = rows.length > 0 && Array.isArray(rows[0]);
+        const notice = document.getElementById('izinLegacyNotice');
+        if (notice) notice.classList.toggle('hidden', !hasLegacy);
+
+        allDataIzin = rows
+            .map((item, idx) => normalizeIzinRow(item, idx))
+            .filter(r => r.nama || r.timestamp || r.alasan);
+
+        // Urutkan terbaru di atas berdasarkan timestamp pengajuan, fallback ke urutan baris sheet
+        allDataIzin.sort((a, b) => {
+            const da = parseIDDate(a.timestamp);
+            const db = parseIDDate(b.timestamp);
+            if (da && db && db.getTime() !== da.getTime()) return db.getTime() - da.getTime();
+            return b.orderIdx - a.orderIdx;
+        });
+
+        izinLoadedOnce = true;
+        applyIzinFilters();
+    } catch (e) {
+        if (tbody) {
+            tbody.innerHTML = '<tr class="loading-row"><td colspan="7">⚠️ Gagal memuat daftar izin. Periksa koneksi lalu coba Refresh.</td></tr>';
+        }
+        showToast('Gagal memuat daftar izin', 'error');
+    }
+}
+
+function applyIzinFilters() {
+    const q = (document.getElementById('filterIzinSearch')?.value || '').trim().toLowerCase();
+    const jenisFilter = document.getElementById('filterIzinJenis')?.value || '';
+    const peranFilter = document.getElementById('filterIzinPeran')?.value || '';
+    const bulanFilter = document.getElementById('filterIzinBulan')?.value || '';
+    const tglFilter = document.getElementById('filterIzinTanggal')?.value || '';
+
+    filteredDataIzin = allDataIzin.filter(item => {
+        if (q) {
+            const hay = `${item.nama} ${item.alasan} ${item.jenis}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        if (jenisFilter && getIzinJenisCategory(item.jenis) !== jenisFilter) return false;
+        if (peranFilter && item.peran !== peranFilter) return false;
+
+        if (bulanFilter || tglFilter) {
+            const iso = formatIzinDateForFilter(item.tanggalIzin) || formatIzinDateForFilter(item.timestamp);
+            if (tglFilter && iso !== tglFilter) return false;
+            if (bulanFilter && !iso.startsWith(bulanFilter)) return false;
+        }
+        return true;
+    });
+
+    izinPage = 1;
+    updateIzinStats();
+    renderDataIzin();
+}
+
+function clearIzinFilters() {
+    document.getElementById('filterIzinSearch').value = '';
+    document.getElementById('filterIzinJenis').value = '';
+    document.getElementById('filterIzinPeran').value = '';
+    document.getElementById('filterIzinBulan').value = '';
+    document.getElementById('filterIzinTanggal').value = '';
+    applyIzinFilters();
+}
+
+function updateIzinStats() {
+    let tidakMasuk = 0, dl = 0, lain = 0;
+    filteredDataIzin.forEach(item => {
+        const cat = getIzinJenisCategory(item.jenis);
+        if (cat === 'DINAS_LUAR') dl++;
+        else if (cat === 'TIDAK_MASUK') tidakMasuk++;
+        else lain++;
+    });
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('izin-stat-total', filteredDataIzin.length);
+    set('izin-stat-tidak-masuk', tidakMasuk);
+    set('izin-stat-dl', dl);
+    set('izin-stat-lain', lain);
+}
+
+function renderDataIzin() {
+    const tbody = document.getElementById('dataIzinBody');
+    if (!tbody) return;
+
+    if (filteredDataIzin.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📄</div><div class="empty-text">Tidak ada data izin / cuti yang cocok</div></div></td></tr>';
+        document.getElementById('izinPaginationInfo').textContent = '0 data';
+        document.getElementById('izinPaginationBtns').innerHTML = '';
+        return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(filteredDataIzin.length / IZIN_ROWS_PER_PAGE));
+    if (izinPage > totalPages) izinPage = totalPages;
+    const start = (izinPage - 1) * IZIN_ROWS_PER_PAGE;
+    const pageRows = filteredDataIzin.slice(start, start + IZIN_ROWS_PER_PAGE);
+
+    tbody.innerHTML = pageRows.map((item, i) => {
+        const idx = start + i;
+        const cat = getIzinJenisCategory(item.jenis);
+        const badgeClass = getIzinBadgeClass(cat);
+        const peranBadge = item.peran === 'GURU' ? 'badge-info' : (item.peran === 'STAF TU' ? 'badge-purple' : 'badge-success');
+        let buktiHtml = '<span style="color:#cbd5e1">—</span>';
+        if (item.buktiUrl || item.buktiViewUrl) {
+            const safeThumb = escapeHtml(item.buktiThumbUrl || item.buktiUrl || item.buktiViewUrl);
+            buktiHtml = `<button type="button" class="izin-thumb-btn" onclick="openBuktiModal(${idx})">
+                <img class="izin-thumb" src="${safeThumb}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+                <span>Lihat Bukti</span>
+            </button>`;
+        }
+        return `<tr>
+            <td class="td-mono" style="white-space:nowrap">${escapeHtml(item.timestamp || '—')}</td>
+            <td class="td-name">${escapeHtml(item.nama || '—')}</td>
+            <td><span class="badge ${peranBadge}">${escapeHtml(item.peran || '—')}</span></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(item.jenis || '—')}</span></td>
+            <td class="td-mono" style="white-space:nowrap">${escapeHtml(item.tanggalIzin || '—')}</td>
+            <td><div class="izin-alasan">${escapeHtml(item.alasan || '—')}</div></td>
+            <td>${buktiHtml}</td>
+        </tr>`;
+    }).join('');
+
+    renderIzinPagination(totalPages, start);
+}
+
+function renderIzinPagination(totalPages, start) {
+    const end = Math.min(start + IZIN_ROWS_PER_PAGE, filteredDataIzin.length);
+    document.getElementById('izinPaginationInfo').textContent = `Menampilkan ${start + 1}–${end} dari ${filteredDataIzin.length} data`;
+
+    const btns = [];
+    btns.push(`<button class="pg-btn" onclick="changeIzinPage(-1)" ${izinPage <= 1 ? 'disabled' : ''}>‹</button>`);
+    for (let p = 1; p <= totalPages; p++) {
+        if (p === 1 || p === totalPages || Math.abs(p - izinPage) <= 1) {
+            btns.push(`<button class="pg-btn ${p === izinPage ? 'active' : ''}" onclick="izinPage=${p};renderDataIzin()">${p}</button>`);
+        } else if (Math.abs(p - izinPage) === 2) {
+            btns.push('<span style="padding:0 0.25rem;color:var(--text-muted);font-size:0.75rem">…</span>');
+        }
+    }
+    btns.push(`<button class="pg-btn" onclick="changeIzinPage(1)" ${izinPage >= totalPages ? 'disabled' : ''}>›</button>`);
+    document.getElementById('izinPaginationBtns').innerHTML = btns.join('');
+}
+
+function changeIzinPage(delta) {
+    const totalPages = Math.max(1, Math.ceil(filteredDataIzin.length / IZIN_ROWS_PER_PAGE));
+    izinPage = Math.max(1, Math.min(totalPages, izinPage + delta));
+    renderDataIzin();
+}
+
+function buildIzinExportRows() {
+    const header = ['No', 'Tgl Pengajuan', 'Nama', 'Peran', 'Jenis Izin', 'Tgl Izin', 'Alasan / Keterangan', 'Link Bukti Foto'];
+    const body = filteredDataIzin.map((item, idx) => [
+        idx + 1,
+        item.timestamp || '-',
+        item.nama || '-',
+        item.peran || '-',
+        item.jenis || '-',
+        item.tanggalIzin || '-',
+        item.alasan || '-',
+        item.buktiViewUrl || item.buktiUrl || '-'
+    ]);
+    return [header, ...body];
+}
+
+function exportIzinCSV() {
+    if (!filteredDataIzin.length) {
+        showToast('Tidak ada data izin untuk diekspor', 'error');
+        return;
+    }
+    downloadCSV(buildIzinExportRows(), `daftar_izin_${fileDate()}.csv`);
+    showToast('File CSV daftar izin berhasil diunduh', 'success');
+}
+
+function exportIzinXLSX() {
+    if (!filteredDataIzin.length) {
+        showToast('Tidak ada data izin untuk diekspor', 'error');
+        return;
+    }
+    if (typeof XLSX === 'undefined') {
+        showToast('Library Excel sedang dimuat, tunggu sebentar...', 'error');
+        return;
+    }
+    const ws = XLSX.utils.aoa_to_sheet(buildIzinExportRows());
+    ws['!cols'] = [
+        { wch: 5 },
+        { wch: 20 },
+        { wch: 26 },
+        { wch: 12 },
+        { wch: 20 },
+        { wch: 14 },
+        { wch: 42 },
+        { wch: 48 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Daftar Izin');
+    XLSX.writeFile(wb, `daftar_izin_${fileDate()}.xlsx`);
+    showToast('File XLSX daftar izin berhasil diunduh', 'success');
+}
+
+function openBuktiModal(indexInFiltered) {
+    const item = filteredDataIzin[indexInFiltered];
+    if (!item) return;
+
+    document.getElementById('buktiMetaNama').textContent = item.nama || '—';
+    document.getElementById('buktiMetaPeran').textContent = item.peran || '—';
+    document.getElementById('buktiMetaJenis').textContent = item.jenis || '—';
+    document.getElementById('buktiMetaTanggal').textContent = item.tanggalIzin || '—';
+    document.getElementById('buktiMetaAlasan').textContent = item.alasan || '—';
+
+    const img = document.getElementById('buktiPreviewImg');
+    const loading = document.getElementById('buktiLoading');
+    const fallback = document.getElementById('buktiFallback');
+    const driveLink = document.getElementById('buktiDriveLink');
+
+    const imgUrl = sanitizeHttpUrl(item.buktiUrl || item.buktiViewUrl);
+    const viewUrl = sanitizeHttpUrl(item.buktiViewUrl || item.buktiUrl);
+
+    if (viewUrl) {
+        driveLink.href = viewUrl;
+        driveLink.style.display = 'inline-flex';
+    } else {
+        driveLink.removeAttribute('href');
+        driveLink.style.display = 'none';
+    }
+
+    img.classList.add('hidden');
+    fallback.classList.add('hidden');
+
+    img.dataset.fallbackTried = '0';
+    img.dataset.fallbackUrl = sanitizeHttpUrl(item.buktiFallbackUrl || '');
+
+    if (imgUrl) {
+        loading.style.display = 'block';
+        img.src = imgUrl;
+    } else {
+        loading.style.display = 'none';
+        fallback.classList.remove('hidden');
+    }
+
+    document.getElementById('buktiModal').classList.add('open');
+}
+
+function handleBuktiImgLoad() {
+    document.getElementById('buktiLoading').style.display = 'none';
+    document.getElementById('buktiFallback').classList.add('hidden');
+    document.getElementById('buktiPreviewImg').classList.remove('hidden');
+}
+
+function handleBuktiImgError() {
+    const img = document.getElementById('buktiPreviewImg');
+    if (img.dataset.fallbackTried !== '1' && img.dataset.fallbackUrl) {
+        img.dataset.fallbackTried = '1';
+        img.src = img.dataset.fallbackUrl;
+        return;
+    }
+    document.getElementById('buktiLoading').style.display = 'none';
+    img.classList.add('hidden');
+    document.getElementById('buktiFallback').classList.remove('hidden');
+}
+
+function closeBuktiModal() {
+    document.getElementById('buktiModal').classList.remove('open');
+    const img = document.getElementById('buktiPreviewImg');
+    img.removeAttribute('src');
+    img.classList.add('hidden');
+    document.getElementById('buktiFallback').classList.add('hidden');
+    document.getElementById('buktiLoading').style.display = 'none';
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1786,7 +2307,7 @@ function showToast(msg, type='info') {
 // KEYBOARD
 // ═══════════════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeAddModal(); closeDeleteModal(); }
+    if (e.key === 'Escape') { closeAddModal(); closeDeleteModal(); closeBuktiModal(); }
 });
 
 // ═══════════════════════════════════════════════════════
@@ -1794,7 +2315,7 @@ document.addEventListener('keydown', e => {
 // ═══════════════════════════════════════════════════════
 window.onload = async () => {
     rekapDate = new Date();
-    await Promise.all([loadPresensi(), loadDatabase()]);
+    await Promise.all([loadPresensi(), loadDatabase(), loadDataIzin()]);
 };
 </script>
 </body>

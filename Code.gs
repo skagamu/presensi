@@ -103,21 +103,79 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 2. Ambil log Data Izin murni
+  // 2. Ambil log Data Izin murni (beserta URL gambar dari formula =IMAGE)
   if (action === "getDataIzin") {
     var izinSheet = ss.getSheetByName("Data Izin");
     if (!izinSheet) {
       return ContentService.createTextOutput(JSON.stringify([]))
         .setMimeType(ContentService.MimeType.JSON);
     }
-    var dataIzin = izinSheet.getDataRange().getValues();
-    if (dataIzin.length > 0) dataIzin.shift();
-    
-    var formattedIzin = dataIzin.map(function(row) {
-      if (row[0] instanceof Date) {
-        row[0] = Utilities.formatDate(row[0], "Asia/Jakarta", "dd/MM/yyyy, HH:mm:ss");
+    var range = izinSheet.getDataRange();
+    var dataIzin = range.getValues();
+    var formulas = range.getFormulas();
+    if (dataIzin.length <= 1) {
+      return ContentService.createTextOutput(JSON.stringify([]))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    dataIzin.shift();
+    formulas.shift();
+
+    var extractDriveId = function(url) {
+      if (!url) return "";
+      var m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) return m[1];
+      m = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) return m[1];
+      return "";
+    };
+
+    var formattedIzin = dataIzin.map(function(row, idx) {
+      var ts = row[0];
+      if (ts instanceof Date) {
+        ts = Utilities.formatDate(ts, "Asia/Jakarta", "dd/MM/yyyy, HH:mm:ss");
+      } else {
+        ts = (ts || "").toString().trim().replace(/^'+/, "");
       }
-      return row;
+
+      var tglIzin = row[4];
+      if (tglIzin instanceof Date) {
+        tglIzin = Utilities.formatDate(tglIzin, "Asia/Jakarta", "dd/MM/yyyy");
+      } else {
+        tglIzin = (tglIzin || "").toString().trim().replace(/^'+/, "");
+      }
+
+      var rawFormula = (formulas[idx] && formulas[idx][6]) ? formulas[idx][6].toString().trim() : "";
+      var rawVal = (row[6] || "").toString().trim();
+      var sourceUrl = "";
+
+      if (rawFormula) {
+        var imgMatch = rawFormula.match(/=IMAGE\s*\(\s*"([^"]+)"/i);
+        if (imgMatch && imgMatch[1]) {
+          sourceUrl = imgMatch[1].trim();
+        }
+      }
+      if (!sourceUrl && /^https?:\/\//i.test(rawVal)) {
+        sourceUrl = rawVal;
+      }
+
+      var driveId = extractDriveId(sourceUrl);
+      var buktiUrl = driveId
+        ? "https://drive.google.com/thumbnail?sz=w1000&id=" + driveId
+        : sourceUrl;
+      var buktiViewUrl = driveId
+        ? "https://drive.google.com/file/d/" + driveId + "/view"
+        : sourceUrl;
+
+      return {
+        timestamp: ts,
+        nama: (row[1] || "").toString().trim(),
+        peran: (row[2] || "").toString().trim(),
+        jenis: (row[3] || "").toString().trim(),
+        tanggalIzin: tglIzin,
+        alasan: (row[5] || "").toString().trim(),
+        buktiUrl: buktiUrl,
+        buktiViewUrl: buktiViewUrl
+      };
     });
 
     return ContentService.createTextOutput(JSON.stringify(formattedIzin))

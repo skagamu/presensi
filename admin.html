@@ -472,6 +472,7 @@
                 <select class="filter-input" id="filterIzinJenis" onchange="applyIzinFilters()">
                     <option value="">Semua Jenis</option>
                     <option value="TIDAK_MASUK">Izin Tidak Masuk</option>
+                    <option value="CUTI">Cuti</option>
                     <option value="DINAS_LUAR">Dinas Luar</option>
                     <option value="TERLAMBAT">Terlambat</option>
                     <option value="PULANG_AWAL">Pulang Awal</option>
@@ -524,12 +525,14 @@
                             <span id="adminIzinSelectedCount" style="font-size:.75rem;color:var(--text-muted)">0 dipilih</span>
                         </div>
                         <div id="adminIzinPegawaiList" role="group" aria-label="Pilih guru atau karyawan" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:.6rem;padding:.35rem"></div>
+                    </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem">
                         <div class="form-group">
                             <label class="form-label" for="adminIzinJenis">Jenis</label>
                             <select class="form-input" id="adminIzinJenis" required>
                                 <option value="Dinas Luar">Dinas Luar (DL)</option>
                                 <option value="Izin Tidak Masuk">Izin Tidak Masuk</option>
+                                <option value="Cuti">Cuti</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -903,6 +906,7 @@ async function submitAdminIzin(event) {
         showToast(`${staff.length} catatan tugas sekolah / izin dikirim ke Data Izin.`, 'success');
         document.getElementById('adminIzinForm').reset();
         document.getElementById('adminIzinTanggal').value = todayISODate();
+        filterAdminIzinStaff();
         updateAdminIzinSelectedCount();
         setTimeout(() => { loadPresensi(); loadDataIzin(); }, 1200);
     } catch (e) {
@@ -986,7 +990,7 @@ function updateDashRecent() {
     body.innerHTML = recent.map(p => {
         const isTamu = !p.nama || p.nama.toLowerCase() === 'tamu/asing';
         let statusBadge = p.status === "DATANG" ? "badge-success" : (p.status.startsWith("IZIN") ? "badge-info" : "badge-warning");
-        const statusLabel = p.status === 'IZIN (DINAS LUAR)' ? 'Dinas Luar' : p.status;
+        const statusLabel = p.status === 'IZIN (DINAS LUAR)' ? 'Dinas Luar' : (p.status === 'IZIN (CUTI)' ? 'Cuti' : p.status);
         return `<tr>
             <td class="td-mono">${p.timestamp}</td>
             <td class="td-mono">${p.rfid}</td>
@@ -1047,7 +1051,7 @@ function renderPresensiTable() {
     body.innerHTML = rows.map(p => {
         const isTamu = !p.nama || p.nama.toLowerCase() === 'tamu/asing';
         let statusBadge = p.status === "DATANG" ? "badge-success" : (p.status.startsWith("IZIN") ? "badge-info" : "badge-warning");
-        const statusLabel = p.status === 'IZIN (DINAS LUAR)' ? 'Dinas Luar' : p.status;
+        const statusLabel = p.status === 'IZIN (DINAS LUAR)' ? 'Dinas Luar' : (p.status === 'IZIN (CUTI)' ? 'Cuti' : p.status);
         return `<tr>
             <td class="td-mono">${p.timestamp}</td>
             <td class="td-mono">${p.rfid}</td>
@@ -1193,6 +1197,7 @@ function buildAttendanceMap() {
             times.pulang = timeStr || 'Hadir';
         } else if (p.status.startsWith('IZIN')) {
             if (p.status.includes('DINAS LUAR')) times.izin = 'DINAS_LUAR';
+            else if (p.status.includes('CUTI')) times.izin = 'CUTI';
             else if (p.status.includes('TERLAMBAT')) times.izin = 'TERLAMBAT';
             else if (p.status.includes('PULANG AWAL')) times.izin = 'PULANG_AWAL';
             else times.izin = 'TIDAK_MASUK';
@@ -1296,8 +1301,10 @@ function renderRekap() {
             if (isWknd) return;
             const dayMap = attendanceMap.get(k);
             const times = dayMap ? dayMap.get(s.rfid) : null;
-            if (future && (!times || times.izin !== 'DINAS_LUAR')) {
+            if (future && (!times || (times.izin !== 'DINAS_LUAR' && times.izin !== 'CUTI'))) {
                 cells += `<td style="${isToday?'background:#eff6ff':''};color:#e2e8f0" title="Belum terjadi">·</td>`;
+            } else if (future && times.izin === 'CUTI') {
+                cells += `<td style="${isToday?'background:#eff6ff':''};background:#f0fdfa;color:#0f766e;font-weight:800;font-size:0.65rem;text-align:center;padding:0.4rem 0.2rem;" title="Cuti">CUTI</td>`;
             } else if (future) {
                 cells += `<td style="${isToday?'background:#eff6ff':''};background:#eff6ff;color:#2563eb;font-weight:800;font-size:0.65rem;text-align:center;padding:0.4rem 0.2rem;" title="Dinas Luar">DL</td>`;
             } else {
@@ -1306,12 +1313,14 @@ function renderRekap() {
                     hadirCount++;
                     const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                     if (times.izin === 'TERLAMBAT' || isLateCount) terlambatCount++;
-                    if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR') izinCount++;
+                    if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR' || times.izin === 'CUTI') izinCount++;
                 }
                 
                 if (hadir) {
                     if (times.izin === 'DINAS_LUAR') {
                         cells += `<td class="${isToday ? 'td-today' : ''}" style="background:#eff6ff;color:#2563eb;font-weight:800;font-size:0.65rem;text-align:center;padding:0.4rem 0.2rem;" title="Dinas Luar">DL</td>`;
+                    } else if (times.izin === 'CUTI') {
+                        cells += `<td class="${isToday ? 'td-today' : ''}" style="background:#f0fdfa;color:#0f766e;font-weight:800;font-size:0.65rem;text-align:center;padding:0.4rem 0.2rem;" title="Cuti">CUTI</td>`;
                     } else if (times.izin === 'TIDAK_MASUK') {
                         cells += `<td class="${isToday ? 'td-today' : ''}" style="background:#eff6ff;color:#2563eb;font-weight:800;font-size:0.65rem;text-align:center;padding:0.4rem 0.2rem;" title="Izin Tidak Masuk Kerja">IZIN</td>`;
                     } else {
@@ -1419,6 +1428,8 @@ function exportRekapXLSX() {
                 if (times) {
                     if (times.izin === 'DINAS_LUAR') {
                         statusHari = 'Dinas Luar';
+                    } else if (times.izin === 'CUTI') {
+                        statusHari = 'Cuti';
                     } else if (times.izin === 'TIDAK_MASUK') {
                         statusHari = 'Izin (Tidak Masuk)';
                     } else if (times.izin === 'TERLAMBAT') {
@@ -1465,7 +1476,7 @@ function exportRekapXLSX() {
             const times = attendanceMap.has(k) ? attendanceMap.get(k).get(s.rfid) : null;
             const h = !!times;
             if (h) hadir++;
-            return !h ? 'Tidak Hadir' : times.izin === 'DINAS_LUAR' ? 'DL' : 'Hadir';
+            return !h ? 'Tidak Hadir' : times.izin === 'DINAS_LUAR' ? 'DL' : (times.izin === 'CUTI' ? 'Cuti' : 'Hadir');
         });
         const pastWork = dates.filter(d => !isWeekend(d) && d <= today).length;
         const pct = pastWork > 0 ? Math.round((hadir/pastWork)*100) : 0;
@@ -1534,8 +1545,12 @@ function exportRekapPDF() {
             const future = d > today;
             const dayMap = attendanceMap.get(k);
             const times  = dayMap ? dayMap.get(s.rfid) : null;
-            if (future && (!times || times.izin !== 'DINAS_LUAR')) {
+            if (future && (!times || (times.izin !== 'DINAS_LUAR' && times.izin !== 'CUTI'))) {
                 cells += `<td style="color:#cbd5e1">·</td>`;
+                return;
+            }
+            if (future && times.izin === 'CUTI') {
+                cells += `<td style="color:#0f766e;font-weight:800" title="Cuti">CUTI</td>`;
                 return;
             }
             if (future && times.izin === 'DINAS_LUAR') {
@@ -1548,10 +1563,12 @@ function exportRekapPDF() {
                 hadirCount++;
                 const isLateCount = (() => { const p = times.datang.split(':'); return p.length===2 && (parseInt(p[0])*60+parseInt(p[1])) > (7*60+45); })();
                 if (times.izin === 'TERLAMBAT' || isLateCount) terlambatCount++;
-                if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR') izinCount++;
+                if (times.izin === 'TIDAK_MASUK' || times.izin === 'DINAS_LUAR' || times.izin === 'CUTI') izinCount++;
 
                 if (times.izin === 'DINAS_LUAR') {
                     cells += `<td class="c-izin" title="Dinas Luar">DL</td>`;
+                } else if (times.izin === 'CUTI') {
+                    cells += `<td style="color:#0f766e;font-weight:800" title="Cuti">CUTI</td>`;
                 } else if (times.izin === 'TIDAK_MASUK') {
                     cells += `<td class="c-izin">IZN</td>`;
                 } else {
@@ -1817,7 +1834,7 @@ tbody td.col-pct   { font-weight: 800; }
   </table>
 
   <div class="legend">
-    <span><b style="color:#16a34a">D: 07:xx</b> Tepat waktu</span><span><b style="color:#dc2626">D: 07:xx</b> Terlambat (&gt;07:45)</span><span><b style="color:#2563eb">IZN</b> Izin tidak masuk</span><span><b style="color:#2563eb">DL</b> Dinas Luar</span><span><b style="color:#cbd5e1">—</b> Tidak hadir</span><span><b>P:</b> Jam pulang</span>
+    <span><b style="color:#16a34a">D: 07:xx</b> Tepat waktu</span><span><b style="color:#dc2626">D: 07:xx</b> Terlambat (&gt;07:45)</span><span><b style="color:#2563eb">IZN</b> Izin tidak masuk</span><span><b style="color:#0f766e">CUTI</b> Cuti</span><span><b style="color:#2563eb">DL</b> Dinas Luar</span><span><b style="color:#cbd5e1">—</b> Tidak hadir</span><span><b>P:</b> Jam pulang</span>
   </div>
 
   <div class="footer">
@@ -1935,6 +1952,7 @@ function extractDriveIdFromUrl(url) {
 function getIzinJenisCategory(jenis) {
     const lower = String(jenis || '').toLowerCase();
     if (lower.includes('dinas luar')) return 'DINAS_LUAR';
+    if (lower.includes('cuti')) return 'CUTI';
     if (lower.includes('terlambat')) return 'TERLAMBAT';
     if (lower.includes('pulang') || lower.includes('awal')) return 'PULANG_AWAL';
     return 'TIDAK_MASUK';
@@ -1942,6 +1960,7 @@ function getIzinJenisCategory(jenis) {
 
 function getIzinBadgeClass(cat) {
     if (cat === 'DINAS_LUAR') return 'badge-purple';
+    if (cat === 'CUTI') return 'badge-info';
     if (cat === 'TERLAMBAT') return 'badge-warning';
     if (cat === 'PULANG_AWAL') return 'badge-info';
     return 'badge-danger';
@@ -2094,7 +2113,7 @@ function updateIzinStats() {
     filteredDataIzin.forEach(item => {
         const cat = getIzinJenisCategory(item.jenis);
         if (cat === 'DINAS_LUAR') dl++;
-        else if (cat === 'TIDAK_MASUK') tidakMasuk++;
+        else if (cat === 'TIDAK_MASUK' || cat === 'CUTI') tidakMasuk++;
         else lain++;
     });
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };

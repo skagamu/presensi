@@ -66,6 +66,8 @@ function doGet(e) {
           var statusIzin = "IZIN (TIDAK MASUK)";
           if (jenis.indexOf("dinas luar") !== -1) {
             statusIzin = "IZIN (DINAS LUAR)";
+          } else if (jenis.indexOf("cuti") !== -1) {
+            statusIzin = "IZIN (CUTI)";
           } else if (jenis.indexOf("terlambat") !== -1) {
             statusIzin = "IZIN (TERLAMBAT)";
           } else if (jenis.indexOf("pulang") !== -1 || jenis.indexOf("awal") !== -1) {
@@ -253,7 +255,7 @@ function doPost(e) {
           message: "Daftar guru/karyawan tidak valid atau ada nama yang terpilih lebih dari sekali."
         })).setMimeType(ContentService.MimeType.JSON);
       }
-      if (jenis !== "Dinas Luar" && jenis !== "Izin Tidak Masuk") {
+      if (jenis !== "Dinas Luar" && jenis !== "Izin Tidak Masuk" && jenis !== "Cuti") {
         return ContentService.createTextOutput(JSON.stringify({
           status: "error",
           message: "Jenis izin tidak dikenali."
